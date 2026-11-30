@@ -27,6 +27,7 @@
     <li><a href="#reachability">6 · Explore distance layers with a visited set</a></li>
     <li><a href="#worked-example">7 · Count walks and distinct people separately</a></li>
     <li><a href="#cypher">8 · Express the same question in SQL and Cypher</a></li>
+    <li><a href="#movies">Optional practice · Query the Movies graph</a></li>
     <li><a href="#shortest">9 · Reconstruct a shortest route</a></li>
     <li><a href="#skew">10 · Account for nodes with many neighbors</a></li>
     <li><a href="#when">11 · Choose a system for the required query</a></li>
@@ -240,6 +241,30 @@ SELECT DISTINCT name FROM reach WHERE name &lt;&gt; 'ada' ORDER BY name;</code><
 <p>Replacing <code>UNION ALL</code> with <code>UNION</code> removes duplicate whole rows. It does not merge <code>(ada, 0)</code> with <code>(ada, 2)</code>, because their depths differ. Keep an explicit stopping or cycle rule. <a href="#src-2">[2]</a> <a href="#src-5">[5]</a></p>
 <p>Kuzu’s default variable-length relationship semantics are <code>WALK</code>: nodes and edges can repeat. Other engines or options can use different rules. <a href="https://kuzudb.github.io/docs/cypher/query-clauses/match/#match-recursive-relationships">Kuzu MATCH documentation</a>.</p>
 <p>Both languages compile the request into an <strong>execution plan</strong>. Each operation in a plan, such as following an edge or removing duplicates, is an <strong>operator</strong>. The five names check the answer. To compare speed, measure the plans on the same task.</p>
+
+<h3 id="movies">Optional practice · Query the Movies graph</h3>
+<p>Who acted in <em>The Matrix</em>? In this graph, an <code>ACTED_IN</code> arrow points from a person to a movie. Returning the path gives Neo4j both nodes and the arrow to draw.</p>
+<ol>
+  <li>
+    <strong>Connect.</strong> Open the <a href="https://demo.neo4jlabs.com:7473/browser/?dbms=neo4j://movies@demo.neo4jlabs.com&amp;db=movies" target="_blank" rel="noopener">public Neo4j Movies database</a> in a new tab. Use <code>movies</code> for both the username and password. This shared account provides read-only access.
+  </li>
+  <li>
+    <strong>Find the cast.</strong> Paste this query into the editor. Click the run button. Select <strong>Graph</strong> in the results.
+    <pre><code class="language-text">MATCH path = (:Person)
+  -[:ACTED_IN]-&gt;(m:Movie)
+WHERE m.title = "The Matrix"
+RETURN path</code></pre>
+    <p>Look for five people with arrows pointing to the same movie. Click the arrow from Carrie-Anne Moss to see its <code>roles</code> property. She played Trinity. Double-click her node to explore her other connections.</p>
+  </li>
+  <li>
+    <strong>Find the directors.</strong> Keep the movie and change the relationship type to <code>DIRECTED</code>. Which nodes do you expect to change? Run this query to check.
+    <pre><code class="language-text">MATCH path = (:Person)
+  -[:DIRECTED]-&gt;(m:Movie)
+WHERE m.title = "The Matrix"
+RETURN path</code></pre>
+    <details><summary>Check the director graph</summary><p>The movie stays the same. Lana Wachowski and Lilly Wachowski each have a <code>DIRECTED</code> arrow pointing to <em>The Matrix</em>.</p></details>
+  </li>
+</ol>
 
 <h2 id="shortest" data-slide="9" data-scene="find-the-shortest-path">9 · Reconstruct a shortest route</h2>
 <p class="slide-reference"><a href="../../slides/lecture-15.html#s=9&amp;b=1">Open slide 9 ↗</a></p>
