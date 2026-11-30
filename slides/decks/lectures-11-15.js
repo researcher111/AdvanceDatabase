@@ -1013,6 +1013,10 @@ function followStorage(d, step, inspect = false) {
   if (inspect) d.text('check', 640, 597, part.check, 27, P.ink);
 }
 
+function moviesEditorUrl(query) {
+  return 'https://browser.neo4j.io/?dbms=https%3A%2F%2Fmovies%40demo.neo4jlabs.com%3A7473&db=movies&cmd=edit&arg=' + encodeURIComponent(query);
+}
+
 register(15,'Graphs and course synthesis','2026-12-01','lectures/lecture-15/graphs.html',[
 scene('The path is the answer', ['Read the arrow', 'Trace its direction', 'Name the destination'], followsPair,
   'Use one fictional club relationship. Trace the arrow from Ada to Ben and read it aloud. Ask what else students would need to know to say that Ben follows Ada.',
@@ -1032,8 +1036,20 @@ scene('The query draws a shape',['One edge','Bounded path','Recursive SQL altern
   sources:["lectures/lecture-15/graphs.html#movies"],
   activity:{
     title:"Query the Movies graph",
-    hint:"Use movies for the username and password. Run the cast query, then change ACTED_IN to DIRECTED.",
-    url:"https://browser.neo4j.io/?dbms=https%3A%2F%2Fmovies%40demo.neo4jlabs.com%3A7473&db=movies&cmd=edit&arg=MATCH%20path%20%3D%20%28%3APerson%29-%5B%3AACTED_IN%5D-%3E%28m%3AMovie%29%20WHERE%20m.title%20%3D%20%22The%20Matrix%22%20RETURN%20path"
+    hint:"Use movies for the username and password.",
+    examples:[
+      {label:"Cast of The Matrix", description:"Run the query. Each ACTED_IN arrow connects an actor to The Matrix.",
+        url:moviesEditorUrl('MATCH path = (:Person)-[:ACTED_IN]->(m:Movie) WHERE m.title = "The Matrix" RETURN path')},
+      {label:"Directors of The Matrix", description:"Keep the same movie. Which people appear when you change ACTED_IN to DIRECTED?",
+        url:moviesEditorUrl('MATCH path = (:Person)-[:DIRECTED]->(m:Movie) WHERE m.title = "The Matrix" RETURN path')},
+      {label:"Movies sharing an actor (two hops)",
+        description:"Start at The Matrix. Follow an incoming ACTED_IN arrow back to an actor, then follow an outgoing ACTED_IN arrow to another movie. How many actors connect The Matrix to The Matrix Reloaded?",
+        url:moviesEditorUrl(`MATCH path = (matrix:Movie {title: 'The Matrix'})
+  <-[:ACTED_IN]-(actor:Person)
+  -[:ACTED_IN]->(other:Movie)
+WHERE other <> matrix
+RETURN path`)}
+    ]
   }
 }),
 scene('Find the shortest path',['Frontier one','Frontier two','Target discovered','Return predecessors'],(d,s)=>{graphDraw(d,Math.min(s+1,3),s===3?'path':'reach');if(s===3)d.text('path',640,640,'ada → cyd → eli → fay',40,P.green);},'Predict the shortest route from ada to fay before revealing the search. Expected: three edges via cyd and eli. The first target discovery under BFS establishes minimum hop count because all edges have equal cost. Record which node led to each new node, then follow those links backward to reconstruct the path. Kuzu’s demo expresses this with SHORTEST. The visualization explains the algorithmic shape without claiming an exact internal implementation or that SQL requires one particular hand-coded algorithm.',{sources:['lectures/lecture-15/graphs.html#kuzu','lectures/lecture-15/kuzu_demo.py']}),

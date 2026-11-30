@@ -90,11 +90,26 @@
     panel.setAttribute('aria-labelledby',title.id);
     const header=el('header'),info=el('div');
     info.append(title,el('p','',activity.hint),el('p','scene-activity-scroll-hint','On a small screen, scroll the editor sideways.'));
-    const link=el('a','','Open in a new tab');link.href=activity.url;link.target='_blank';link.rel='noopener';
+    const link=el('a','','Open in a new tab');link.target='_blank';link.rel='noopener';
     header.append(info,link,button('Back to slide','Back to slide',()=>command('activity')));
     const region=el('div','scene-activity-frame');
     region.tabIndex=0;region.setAttribute('role','region');region.setAttribute('aria-label',activity.title);
-    const frame=el('iframe');frame.title=activity.title;frame.src=activity.url;frame.allowFullscreen=true;
+    const frame=el('iframe');frame.title=activity.title;frame.allowFullscreen=true;
+    if(activity.examples?.length){
+      const picker=el('select'),label=el('label','scene-activity-picker','Load a query ');
+      const description=el('p');description.setAttribute('aria-live','polite');
+      activity.examples.forEach(example=>picker.append(el('option','',example.label)));
+      function loadExample(){
+        const example=activity.examples[picker.selectedIndex];
+        description.textContent=example.description;
+        link.href=example.url;
+        frame.src=example.url;
+      }
+      picker.addEventListener('change',loadExample);
+      label.append(picker);info.append(label,description);loadExample();
+    }else{
+      link.href=activity.url;frame.src=activity.url;
+    }
     region.append(frame);panel.append(header,region);document.body.append(panel);
     panel.addEventListener('cancel',e=>{e.preventDefault();command('activity');});
     panel.addEventListener('keydown',e=>e.stopPropagation());

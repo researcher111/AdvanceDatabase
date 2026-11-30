@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <link rel="stylesheet" href="../../labs/_shared/lab-base.css?v=21">
 <link rel="stylesheet" href="../../labs/_shared/clear-teaching.css?v=1">
-<link rel="stylesheet" href="styles.css?v=movies-20261130">
+<link rel="stylesheet" href="styles.css?v=movies-two-hop-20261130">
 <link rel="stylesheet" href="../../labs/_shared/teaching-trace.css?v=1">
 <link rel="stylesheet" href="../lecture-13/slide-walkthroughs.css?v=1">
 </head>
@@ -245,9 +245,10 @@ SELECT DISTINCT name FROM reach WHERE name &lt;&gt; 'ada' ORDER BY name;</code><
 <h3 id="movies">Optional practice · Query the Movies graph</h3>
 <p>Who acted in <em>The Matrix</em>? In this graph, an <code>ACTED_IN</code> arrow points from a person to a movie. Returning the path gives Neo4j both nodes and the arrow to draw.</p>
 <p>To connect, enter <code>movies</code> for both the username and password. Select <strong>Connect</strong>. This shared account provides read-only access. You can also <a href="https://demo.neo4jlabs.com:7473/browser/?dbms=neo4j://movies@demo.neo4jlabs.com&amp;db=movies" target="_blank" rel="noopener">open the public Movies database in a new tab</a>.</p>
+<p id="movies-query-launch">The editor starts with the cast query. For step 3, <a href="https://browser.neo4j.io/?dbms=https%3A%2F%2Fmovies%40demo.neo4jlabs.com%3A7473&amp;db=movies&amp;cmd=edit&amp;arg=MATCH%20path%20%3D%20%28matrix%3AMovie%20%7Btitle%3A%20%22The%20Matrix%22%7D%29%3C-%5B%3AACTED_IN%5D-%28actor%3APerson%29-%5B%3AACTED_IN%5D-%3E%28other%3AMovie%29%20WHERE%20other%20%3C%3E%20matrix%20RETURN%20path" target="movies-query-editor">load the two-hop query in the editor</a>.</p>
 <p class="movies-scroll-hint">On a small screen, scroll the editor sideways to reach its controls.</p>
 <div class="movies-editor-wrap" role="region" aria-label="Movies query editor, scroll horizontally if needed" tabindex="0">
-  <iframe class="movies-editor" src="https://browser.neo4j.io/?dbms=https%3A%2F%2Fmovies%40demo.neo4jlabs.com%3A7473&amp;db=movies&amp;cmd=edit&amp;arg=MATCH%20path%20%3D%20%28%3APerson%29-%5B%3AACTED_IN%5D-%3E%28m%3AMovie%29%20WHERE%20m.title%20%3D%20%22The%20Matrix%22%20RETURN%20path" title="Cypher query editor for the public Neo4j Movies graph" loading="lazy" allowfullscreen></iframe>
+  <iframe class="movies-editor" name="movies-query-editor" src="https://browser.neo4j.io/?dbms=https%3A%2F%2Fmovies%40demo.neo4jlabs.com%3A7473&amp;db=movies&amp;cmd=edit&amp;arg=MATCH%20path%20%3D%20%28%3APerson%29-%5B%3AACTED_IN%5D-%3E%28m%3AMovie%29%20WHERE%20m.title%20%3D%20%22The%20Matrix%22%20RETURN%20path" title="Cypher query editor for the public Neo4j Movies graph" loading="lazy" allowfullscreen></iframe>
 </div>
 <ol>
   <li>
@@ -265,6 +266,17 @@ RETURN path</code></pre>
 WHERE m.title = "The Matrix"
 RETURN path</code></pre>
     <details><summary>Check the director graph</summary><p>The movie stays the same. Lana Wachowski and Lilly Wachowski each have a <code>DIRECTED</code> arrow pointing to <em>The Matrix</em>.</p></details>
+  </li>
+  <li id="movies-shared-actor">
+    <strong>Find other movies that share an actor with <em>The Matrix</em>.</strong> Start at the movie and trace an incoming <code>ACTED_IN</code> arrow back to an actor. For the second hop, follow an outgoing <code>ACTED_IN</code> arrow from that actor to another movie. Use the <a href="#movies-query-launch">two-hop query link above the editor</a> or paste the query below. Select <strong>Run</strong>.
+    <pre><code class="language-text">MATCH path = (matrix:Movie
+  {title: "The Matrix"})
+  &lt;-[:ACTED_IN]-(actor:Person)
+  -[:ACTED_IN]-&gt;(other:Movie)
+WHERE other &lt;&gt; matrix
+RETURN path</code></pre>
+    <p><code>WHERE other &lt;&gt; matrix</code> excludes the starting movie. In <strong>Graph</strong>, find <em>The Matrix Reloaded</em>. Can you trace two paths to it through different actors?</p>
+    <details><summary>Check two paths</summary><p>Four paths reach <em>The Matrix Reloaded</em>. One goes through Carrie-Anne Moss and another through Keanu Reeves. Each shared actor gives a separate path to the same movie.</p><p>The full query returns 14 paths to eight other movies. To list the eight titles, replace <code>RETURN path</code> with <code>RETURN DISTINCT other.title ORDER BY other.title</code>.</p></details>
   </li>
 </ol>
 
