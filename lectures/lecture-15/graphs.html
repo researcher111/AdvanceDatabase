@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <link rel="stylesheet" href="../../labs/_shared/lab-base.css?v=21">
 <link rel="stylesheet" href="../../labs/_shared/clear-teaching.css?v=1">
-<link rel="stylesheet" href="styles.css?v=graphs-clear-20261110">
+<link rel="stylesheet" href="styles.css?v=movies-20261130">
 <link rel="stylesheet" href="../../labs/_shared/teaching-trace.css?v=1">
 <link rel="stylesheet" href="../lecture-13/slide-walkthroughs.css?v=1">
 </head>
@@ -244,12 +244,14 @@ SELECT DISTINCT name FROM reach WHERE name &lt;&gt; 'ada' ORDER BY name;</code><
 
 <h3 id="movies">Optional practice · Query the Movies graph</h3>
 <p>Who acted in <em>The Matrix</em>? In this graph, an <code>ACTED_IN</code> arrow points from a person to a movie. Returning the path gives Neo4j both nodes and the arrow to draw.</p>
+<p>To connect, enter <code>movies</code> for both the username and password. Select <strong>Connect</strong>. This shared account provides read-only access. You can also <a href="https://demo.neo4jlabs.com:7473/browser/?dbms=neo4j://movies@demo.neo4jlabs.com&amp;db=movies" target="_blank" rel="noopener">open the public Movies database in a new tab</a>.</p>
+<p class="movies-scroll-hint">On a small screen, scroll the editor sideways to reach its controls.</p>
+<div class="movies-editor-wrap" role="region" aria-label="Movies query editor, scroll horizontally if needed" tabindex="0">
+  <iframe class="movies-editor" src="https://browser.neo4j.io/?dbms=https%3A%2F%2Fmovies%40demo.neo4jlabs.com%3A7473&amp;db=movies&amp;cmd=edit&amp;arg=MATCH%20path%20%3D%20%28%3APerson%29-%5B%3AACTED_IN%5D-%3E%28m%3AMovie%29%20WHERE%20m.title%20%3D%20%22The%20Matrix%22%20RETURN%20path" title="Cypher query editor for the public Neo4j Movies graph" loading="lazy" allowfullscreen></iframe>
+</div>
 <ol>
   <li>
-    <strong>Connect.</strong> Open the <a href="https://demo.neo4jlabs.com:7473/browser/?dbms=neo4j://movies@demo.neo4jlabs.com&amp;db=movies" target="_blank" rel="noopener">public Neo4j Movies database</a> in a new tab. Use <code>movies</code> for both the username and password. This shared account provides read-only access.
-  </li>
-  <li>
-    <strong>Find the cast.</strong> Paste this query into the editor. Click the run button. Select <strong>Graph</strong> in the results.
+    <strong>Find the cast.</strong> Dismiss any welcome tips. If the editor is empty, paste the query below. When the database menu shows <code>movies</code>, select <strong>Run</strong>. Select <strong>Graph</strong> in the results.
     <pre><code class="language-text">MATCH path = (:Person)
   -[:ACTED_IN]-&gt;(m:Movie)
 WHERE m.title = "The Matrix"

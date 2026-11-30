@@ -12,7 +12,7 @@
   const total=deck.scenes.reduce((sum,s)=>sum+s.minutes,0),starts=deck.scenes.map((s,i)=>deck.scenes.slice(0,i).reduce((n,p)=>n+p.minutes,0));
   const session=params.get('session')||Math.random().toString(36).slice(2)+Date.now().toString(36);
   const channel=location.protocol!=='file:'&&typeof BroadcastChannel!=='undefined'?new BroadcastChannel('course-deck-'+id+'-'+session):null;
-  const state={slide:0,step:0,elapsed:0,running:false,playing:false,blanked:false};
+  const state={slide:0,step:0,elapsed:0,running:false,playing:false,blanked:false,activityOpen:false};
   let presenterWindow=null,auto=null,clockStart=0,quietTimer,toastTimer,hashWrite=false;
   document.title=deck.title+' · Visual '+deckKind.toLowerCase()+' '+displayId;
   const scene=()=>deck.scenes[state.slide];
@@ -47,12 +47,12 @@
     $('back').disabled=state.slide===0&&state.step===0;$('forward').disabled=state.slide===deck.scenes.length-1&&state.step===scene().steps-1;
     $('play').textContent=state.playing?'Ⅱ':'▷';$('play').setAttribute('aria-label',state.playing?'Pause animation (A)':'Play this animation (A)');
     $('build-progress').style.width=((state.slide+(state.step+1)/scene().steps)/deck.scenes.length*100)+'%';
-    document.body.classList.toggle('blanked',state.blanked);writeHash();publish();
+    document.body.classList.toggle('blanked',state.blanked);updateActivity();writeHash();publish();
     $('live').textContent=`Slide ${state.slide+1}. ${scene().title}. ${scene().states?.[state.step]||'Build '+(state.step+1)}`;
   }
   function command(cmd,value){
     if(role==='presenter'){sendPeer({type:'command',cmd,value});return;}
-    const oldSlide=state.slide;
+    const oldSlide=state.slide,oldStep=state.step;
     if(cmd==='next'){stopAuto();if(state.step<scene().steps-1)state.step++;else if(state.slide<deck.scenes.length-1){state.slide++;state.step=0;}}
     else if(cmd==='back'){stopAuto();if(state.step>0)state.step--;else if(state.slide>0){state.slide--;state.step=scene().steps-1;}}
     else if(cmd==='next-slide'){stopAuto();state.slide=Math.min(deck.scenes.length-1,state.slide+1);state.step=0;}
@@ -63,9 +63,42 @@
       if(auto)stopAuto();else{if(state.step===scene().steps-1)state.step=0;state.playing=true;auto=setInterval(()=>{if(state.step<scene().steps-1){state.step++;update();}else{stopAuto();update(false);}},1400);}
     }
     else if(cmd==='blackout'){state.blanked=!state.blanked;}
+    else if(cmd==='activity'&&scene().activity&&!state.blanked){stopAuto();state.activityOpen=!state.activityOpen;}
     else if(cmd==='clock'){if(state.running){state.elapsed=elapsed();state.running=false;}else{clockStart=Date.now();state.running=true;}}
     else if(cmd==='reset-clock'){state.elapsed=0;clockStart=Date.now();}
+    if(oldSlide!==state.slide||oldStep!==state.step||state.blanked)state.activityOpen=false;
     update(oldSlide===state.slide);
+  }
+  function updateActivity(){
+    const activity=scene().activity,dialog=$('scene-activity-dialog');
+    let launch=$('scene-activity-launch');
+    if(dialog&&!state.activityOpen){dialog.close();dialog.remove();}
+    if(!activity){launch?.remove();return;}
+    const label=role==='presenter'
+      ?(state.activityOpen?'Close activity on audience screen':'Show activity on audience screen')
+      :activity.title;
+    if(!launch){
+      launch=el('button');launch.type='button';launch.id='scene-activity-launch';
+      launch.addEventListener('click',()=>command('activity'));
+      (role==='presenter'?$('speaker-tools'):$('stage')).append(launch);
+    }
+    launch.textContent=label;
+    if(role==='presenter'||!state.activityOpen||dialog)return;
+
+    const panel=el('dialog');panel.id='scene-activity-dialog';
+    const title=el('h2','',activity.title);title.id='scene-activity-title';
+    panel.setAttribute('aria-labelledby',title.id);
+    const header=el('header'),info=el('div');
+    info.append(title,el('p','',activity.hint),el('p','scene-activity-scroll-hint','On a small screen, scroll the editor sideways.'));
+    const link=el('a','','Open in a new tab');link.href=activity.url;link.target='_blank';link.rel='noopener';
+    header.append(info,link,button('Back to slide','Back to slide',()=>command('activity')));
+    const region=el('div','scene-activity-frame');
+    region.tabIndex=0;region.setAttribute('role','region');region.setAttribute('aria-label',activity.title);
+    const frame=el('iframe');frame.title=activity.title;frame.src=activity.url;frame.allowFullscreen=true;
+    region.append(frame);panel.append(header,region);document.body.append(panel);
+    panel.addEventListener('cancel',e=>{e.preventDefault();command('activity');});
+    panel.addEventListener('keydown',e=>e.stopPropagation());
+    panel.showModal();
   }
   function sourceList(sc,target){
     const links=[{url:sourceLink(deck.source),text:isLab?'Lab instructions':'Lecture reading'}];
@@ -149,6 +182,7 @@
   }
   function drawPresenter(changed){
     const sc=scene();if(changed||!$('presenter-canvas').childElementCount)render($('presenter-canvas'),sc,state.step,changed);
+    updateActivity();
     $('clock').textContent=time(elapsed());$('clock-button').textContent=state.running?'Pause clock':'Start clock';
     $('scene-time').textContent=`${starts[state.slide]}–${starts[state.slide]+sc.minutes} min · ${sc.minutes} min here`;
     $('pace').textContent=`Build ${state.step+1} / ${sc.steps}`;
@@ -223,10 +257,10 @@
     [['overview','▦','Slide overview (O)',()=>overlay('overview')],['fullscreen','⤢','Full screen (F)',fullscreen],['help','?','Controls (?)',()=>overlay('help')]].forEach(([id,t,l,fn])=>{const b=button(t,l,fn);b.id=id;toolbar.append(b);});
     const presenterLink=el('a','','▣');presenterLink.id='presenter';presenterLink.href=location.pathname.split('/').pop()+'?presenter=1&session='+encodeURIComponent(session);presenterLink.target='_blank';presenterLink.title='Open presenter view (N)';presenterLink.setAttribute('aria-label','Open presenter view (N)');if(channel)presenterLink.rel='noopener';else presenterLink.onclick=e=>{e.preventDefault();openPresenter();};toolbar.insertBefore(presenterLink,$('fullscreen'));
     readHash();update(false);wake();
-    const receive=e=>{if(e.data?.scope!=='course-visual-deck'||e.data.id!==id)return;if(e.data.type==='ready'){publish();window.dispatchEvent(new Event('deck-ink-sync-request'));}if(e.data.type==='command'&&e.data.cmd==='ink'){window.dispatchEvent(new CustomEvent('deck-ink-remote',{detail:e.data.value}));return;}if(e.data.type==='command'&&['next','back','replay','play','next-slide','previous-slide','jump','clock','reset-clock','blackout'].includes(e.data.cmd))command(e.data.cmd,e.data.value);};
+    const receive=e=>{if(e.data?.scope!=='course-visual-deck'||e.data.id!==id)return;if(e.data.type==='ready'){publish();window.dispatchEvent(new Event('deck-ink-sync-request'));}if(e.data.type==='command'&&e.data.cmd==='ink'){window.dispatchEvent(new CustomEvent('deck-ink-remote',{detail:e.data.value}));return;}if(e.data.type==='command'&&['next','back','replay','play','next-slide','previous-slide','jump','clock','reset-clock','blackout','activity'].includes(e.data.cmd))command(e.data.cmd,e.data.value);};
     if(channel)channel.onmessage=receive;else window.addEventListener('message',e=>{if(e.source===presenterWindow)receive(e);});
     $('presenter').dataset.presenterUrl=location.pathname.split('/').pop()+'?presenter=1&session='+encodeURIComponent(session);
-    window.addEventListener('hashchange',()=>{if(!hashWrite){stopAuto();readHash();update(false);}});window.addEventListener('pointermove',wake);window.addEventListener('pointerdown',wake);
+    window.addEventListener('hashchange',()=>{if(!hashWrite){stopAuto();state.activityOpen=false;readHash();update(false);}});window.addEventListener('pointermove',wake);window.addEventListener('pointerdown',wake);
     let start=null;$('stage').addEventListener('touchcancel',()=>{start=null;},{passive:true});$('stage').addEventListener('touchstart',e=>{if(e.touches.length!==1){start=null;return;}if(document.body.dataset.inkMode&&document.body.dataset.inkMode!=='none')return;if(e.touches.length===1)start={x:e.touches[0].clientX,y:e.touches[0].clientY};},{passive:true});$('stage').addEventListener('touchend',e=>{if(!start)return;const dx=e.changedTouches[0].clientX-start.x,dy=e.changedTouches[0].clientY-start.y;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.5)command(dx<0?'next':'back');start=null;},{passive:true});
   }
   if(role==='script'){scriptGuide();return;}if(role==='guide'){guide();return;}if(role==='presenter')presenter();else audience();
