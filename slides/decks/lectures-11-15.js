@@ -1044,10 +1044,9 @@ scene('The query draws a shape',['One edge','Bounded path','Recursive SQL altern
         url:moviesEditorUrl('MATCH path = (:Person)-[:DIRECTED]->(m:Movie) WHERE m.title = "The Matrix" RETURN path')},
       {label:"Movies sharing an actor (two hops)",
         description:"Start at The Matrix. Follow an incoming ACTED_IN arrow back to an actor, then follow an outgoing ACTED_IN arrow to another movie. How many actors connect The Matrix to The Matrix Reloaded?",
-        url:moviesEditorUrl(`MATCH path = (matrix:Movie {title: 'The Matrix'})
-  <-[:ACTED_IN]-(actor:Person)
+        url:moviesEditorUrl(`MATCH path = (movie:Movie)<-[:ACTED_IN]-(actor:Person)
   -[:ACTED_IN]->(other:Movie)
-WHERE other <> matrix
+WHERE movie.title = "The Matrix" AND other <> movie
 RETURN path`)}
     ]
   }

@@ -139,18 +139,32 @@ class Worksheet:
             self.entry(LEFT + i * (width + gap), self.y - 12, width, name, label)
         self.y -= 34
 
-    def credit_diagram(self):
-        """Both arrows leave the actor. Students supply the two missing names."""
+    def credit_diagram(self, *, worked_example=False):
+        """Use the same two acting credits for the worked example and the team's pitch."""
         c = self.pdf
         top = self.y
+        c.setLineWidth(.7)
         for x, width in [(LEFT, 92), (LEFT + 153, 125), (LEFT + 339, WIDTH - 339)]:
             c.setStrokeColor(RULE)
             c.roundRect(x, top - 40, width, 40, 4, stroke=1, fill=0)
-        c.setFillColor(INK)
-        c.setFont("Times-Bold", 14)
-        c.drawCentredString(LEFT + 46, top - 25, "The Matrix")
-        self.entry(LEFT + 159, top - 20, 113, "bridge", "Shared actor")
-        self.entry(LEFT + 345, top - 20, WIDTH - 351, "second_feature", "Second feature")
+        if worked_example:
+            for center, pattern, name in [
+                (LEFT + 46, "(movie:Movie)", "The Matrix"),
+                (LEFT + 215.5, "(actor:Person)", "Keanu Reeves"),
+                ((LEFT + 339 + RIGHT) / 2, "(other:Movie)", "The Matrix Reloaded"),
+            ]:
+                c.setFillColor(MUTED)
+                c.setFont("Courier", 9)
+                c.drawCentredString(center, top - 13, pattern)
+                c.setFillColor(INK)
+                c.setFont("Times-Bold", 14)
+                c.drawCentredString(center, top - 30, name)
+        else:
+            c.setFillColor(INK)
+            c.setFont("Times-Bold", 14)
+            c.drawCentredString(LEFT + 46, top - 25, "The Matrix")
+            self.entry(LEFT + 159, top - 20, 113, "bridge", "Shared actor")
+            self.entry(LEFT + 345, top - 20, WIDTH - 351, "second_feature", "Second feature")
         for start, end in [(LEFT + 153, LEFT + 92), (LEFT + 278, LEFT + 339)]:
             back = 5 if start > end else -5
             y = top - 24
@@ -211,11 +225,13 @@ def second_page(w):
              "                          -[:ACTED_IN]->(other:Movie)",
              'WHERE movie.title = "The Matrix" AND other <> movie',
              "RETURN path"])
-    w.paragraph("The new arrow uses the same <b>actor</b>. <b>other &lt;&gt; movie</b> keeps the two film nodes different. "
-                "Predict whether two actors could lead to the same film. Run the query. Trace one complete path in <b>Graph</b>.")
+    w.credit_diagram(worked_example=True)
+    w.paragraph("Read left to right. Trace the first credit back to Reeves. Follow his other credit to the second film. "
+                "Reversing the first arrow would ask for a movie that acted in a person. "
+                "The test <b>other &lt;&gt; movie</b> requires different film nodes. "
+                "Run the query and find this path in <b>Graph</b>.", leading=13, gap=4)
     w.heading("6", "Pitch your double feature")
-    w.paragraph("Choose a second film from the graph. For an extra challenge, pick one outside the Matrix series. "
-                "Fill in the missing names on your double bill.")
+    w.paragraph("Find another path in <b>Graph</b>. Fill in the actor and second film. For an extra challenge, pick a film outside the Matrix series.")
     w.credit_diagram()
     w.paragraph("Give another team only your second title. Give them one minute to find a shared actor and show both arrows. "
                 "A different actor counts if both credits appear in the graph.")

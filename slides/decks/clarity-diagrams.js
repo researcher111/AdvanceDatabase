@@ -514,6 +514,7 @@
   });
   use(15,'the-query-draws-a-shape',(d,s)=>{
     d.link('cypher-worksheet',60,254,'Group worksheet (PDF)','../lectures/lecture-15/cypher-worksheet.pdf',23);
+    d.link('movie-credit-path',385,254,'Two-hop movie graph','../lectures/lecture-15/graphs.html#movie-credit-path',23);
     if(s<2){
       d.circle('a',220,350,65,P.orangeLight,P.orange,3);d.circle('b',1060,350,65,P.greenLight,P.green,3);
       label(d,'a-name',220,362,'a',P.ink,38);label(d,'b-name',1060,362,'b',P.ink,38);

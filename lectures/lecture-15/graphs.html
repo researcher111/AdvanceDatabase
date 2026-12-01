@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <link rel="stylesheet" href="../../labs/_shared/lab-base.css?v=21">
 <link rel="stylesheet" href="../../labs/_shared/clear-teaching.css?v=1">
-<link rel="stylesheet" href="styles.css?v=graph-overview-20261201">
+<link rel="stylesheet" href="styles.css?v=movie-credit-path">
 <link rel="stylesheet" href="../../labs/_shared/teaching-trace.css?v=1">
 <link rel="stylesheet" href="../lecture-13/slide-walkthroughs.css?v=1">
 </head>
@@ -252,7 +252,7 @@ SELECT DISTINCT name FROM reach WHERE name &lt;&gt; 'ada' ORDER BY name;</code><
 <p>Neo4j’s Movies database holds a sample of films, people, and credits. A <code>Person</code> node has a name. A <code>Movie</code> node has a title. To find the cast of <em>The Matrix</em>, start at its movie node and look for incoming <code>ACTED_IN</code> arrows.</p>
 <p>For the group activity, download the <a href="cypher-worksheet.pdf" download>Cypher group worksheet (PDF)</a>.</p>
 <p>To connect, enter <code>movies</code> for both the username and password. Select <strong>Connect</strong>. This shared account provides read-only access. You can also <a href="https://demo.neo4jlabs.com:7473/browser/?dbms=neo4j://movies@demo.neo4jlabs.com&amp;db=movies" target="_blank" rel="noopener">open the public Movies database in a new tab</a>.</p>
-<p id="movies-query-launch">The editor starts with the cast query. For step 3, <a href="https://browser.neo4j.io/?dbms=https%3A%2F%2Fmovies%40demo.neo4jlabs.com%3A7473&amp;db=movies&amp;cmd=edit&amp;arg=MATCH%20path%20%3D%20%28matrix%3AMovie%20%7Btitle%3A%20%22The%20Matrix%22%7D%29%3C-%5B%3AACTED_IN%5D-%28actor%3APerson%29-%5B%3AACTED_IN%5D-%3E%28other%3AMovie%29%20WHERE%20other%20%3C%3E%20matrix%20RETURN%20path" target="movies-query-editor">load the two-hop query in the editor</a>.</p>
+<p id="movies-query-launch">The editor starts with the cast query. For step 3, <a href="https://browser.neo4j.io/?dbms=https%3A%2F%2Fmovies%40demo.neo4jlabs.com%3A7473&amp;db=movies&amp;cmd=edit&amp;arg=MATCH%20path%20%3D%20%28movie%3AMovie%29%3C-%5B%3AACTED_IN%5D-%28actor%3APerson%29-%5B%3AACTED_IN%5D-%3E%28other%3AMovie%29%20WHERE%20movie.title%20%3D%20%22The%20Matrix%22%20AND%20other%20%3C%3E%20movie%20RETURN%20path" target="movies-query-editor">load the two-hop query in the editor</a>.</p>
 <p class="movies-scroll-hint">On a small screen, scroll the editor sideways to reach its controls.</p>
 <div class="movies-editor-wrap" role="region" aria-label="Movies query editor, scroll horizontally if needed" tabindex="0">
   <iframe class="movies-editor" name="movies-query-editor" src="https://browser.neo4j.io/?dbms=https%3A%2F%2Fmovies%40demo.neo4jlabs.com%3A7473&amp;db=movies&amp;cmd=edit&amp;arg=MATCH%20path%20%3D%20%28%3APerson%29-%5B%3AACTED_IN%5D-%3E%28m%3AMovie%29%20WHERE%20m.title%20%3D%20%22The%20Matrix%22%20RETURN%20path" title="Cypher query editor for the public Neo4j Movies graph" loading="lazy" allowfullscreen></iframe>
@@ -275,14 +275,26 @@ RETURN path</code></pre>
     <details><summary>Check the director graph</summary><p>The movie stays the same. Lana Wachowski and Lilly Wachowski each have a <code>DIRECTED</code> arrow pointing to <em>The Matrix</em>.</p></details>
   </li>
   <li id="movies-shared-actor">
-    <strong>Find other movies that share an actor with <em>The Matrix</em>.</strong> Start at the movie and trace an incoming <code>ACTED_IN</code> arrow back to an actor. For the second hop, follow an outgoing <code>ACTED_IN</code> arrow from that actor to another movie. Use the <a href="#movies-query-launch">two-hop query link above the editor</a> or paste the query below. Select <strong>Run</strong>.
-    <pre><code class="language-text">MATCH path = (matrix:Movie
-  {title: "The Matrix"})
+    <strong>Find other movies that share an actor with <em>The Matrix</em>.</strong> Which two acting credits would connect the films? Use the <a href="#movies-query-launch">two-hop query link above the editor</a> or paste the query below. Select <strong>Run</strong>.
+    <pre><code class="language-text">MATCH path = (movie:Movie)
   &lt;-[:ACTED_IN]-(actor:Person)
   -[:ACTED_IN]-&gt;(other:Movie)
-WHERE other &lt;&gt; matrix
+WHERE movie.title = "The Matrix"
+  AND other &lt;&gt; movie
 RETURN path</code></pre>
-    <p>Read <code>other &lt;&gt; matrix</code> as “<code>other</code> is not equal to <code>matrix</code>.” Here the query compares two movie nodes. A path to <em>The Matrix Reloaded</em> passes the test. A path back to the starting node for <em>The Matrix</em> would fail it.</p>
+    <figure id="movie-credit-path" class="credit-figure">
+      <figcaption>One path through Keanu Reeves</figcaption>
+      <div class="credit-graph" role="img" aria-label="Keanu Reeves is the actor node. His two ACTED_IN arrows point to the movie nodes The Matrix and The Matrix Reloaded.">
+        <span class="credit-node"><code>(movie:Movie)</code><strong>The Matrix</strong></span>
+        <span class="credit-edge to-start"><code>ACTED_IN</code></span>
+        <span class="credit-node credit-actor"><code>(actor:Person)</code><strong>Keanu Reeves</strong></span>
+        <span class="credit-edge to-other"><code>ACTED_IN</code></span>
+        <span class="credit-node"><code>(other:Movie)</code><strong>The Matrix Reloaded</strong></span>
+      </div>
+    </figure>
+    <p>Both arrowheads point from the actor to a film he acted in. Read the first hop, <code>&lt;-[:ACTED_IN]-</code>, from <em>The Matrix</em> back to Keanu Reeves. Read the second hop, <code>-[:ACTED_IN]-&gt;</code>, from Reeves to <em>The Matrix Reloaded</em>.</p>
+    <p><code>WHERE</code> selects <em>The Matrix</em> as the starting movie. Read <code>other &lt;&gt; movie</code> as “the ending movie node is not equal to the starting movie node.” <code>RETURN path</code> gives Graph view all three nodes and both credits for each match.</p>
+    <details><summary>What happens if you reverse the first arrow?</summary><p>The pattern <code>(movie)-[:ACTED_IN]-&gt;(actor)</code> asks for a movie that acted in a person. That version returns no paths in the Movies database. Writing <code>-[:ACTED_IN]-</code> without an arrowhead lets Cypher match a credit in either direction.</p></details>
     <p>In <strong>Graph</strong>, find <em>The Matrix Reloaded</em>. Can you trace two paths to it through different actors?</p>
     <details><summary>Check two paths</summary><p>Four paths reach <em>The Matrix Reloaded</em>. One goes through Carrie-Anne Moss and another through Keanu Reeves. Each shared actor gives a separate path to the same movie.</p><p>The full query returns 14 paths to eight other movies. To list the eight titles, replace <code>RETURN path</code> with <code>RETURN DISTINCT other.title ORDER BY other.title</code>.</p></details>
   </li>
@@ -507,11 +519,11 @@ loaded 6 students, 9 follows edges
 <script src="../../labs/_shared/rag-measurements.js?v=1"></script>
 <script src="../../labs/_shared/teaching-traces.js?v=ste-20261015"></script>
 <script src="../../slides/_shared/trace-scenes.js?v=bigtable-short-20261119"></script>
-<script src="../../slides/decks/lectures-11-15.js?v=lsm-crawl-figures-20261119"></script>
+<script src="../../slides/decks/lectures-11-15.js?v=movie-credit-path-20261201"></script>
 <script src="../../slides/decks/teaching-notes.js?v=lsm-crawl-figures-20261119"></script>
 <script src="../../slides/decks/clarity-captions.js?v=lsm-crawl-figures-20261119"></script>
 <script src="../../slides/decks/clarity-layout.js?v=lsm-crawl-figures-20261119"></script>
-<script src="../../slides/decks/clarity-diagrams.js?v=cypher-worksheet-20261201"></script>
+<script src="../../slides/decks/clarity-diagrams.js?v=movie-credit-path-20261201"></script>
 <script src="../../slides/decks/course-clarity.js?v=ste-20261015"></script>
 <script src="../lecture-13/slide-walkthroughs.js?v=2"></script>
 <script src="../../labs/_shared/lab-base.js?v=mapreduce-20261109"></script>
