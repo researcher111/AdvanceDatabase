@@ -139,8 +139,9 @@ class Worksheet:
 
 def first_page(w):
     w.start(1, "The double-feature challenge")
-    w.paragraph("Your film club has booked <i>The Matrix</i>. Pick a second film that shares an actor with it. "
-                "Another team will check your choice in the movie credits.")
+    w.paragraph("Neo4j’s sample Movies database stores film credits as a graph. Each person or movie has a record called a <b>node</b>. "
+                "An <b>ACTED_IN</b> arrow points from Keanu Reeves to <i>The Matrix</i>. The movie node stores its title and release year.")
+    w.paragraph("Your film club booked <i>The Matrix</i>. Pick a second film with a shared actor for another team to verify.")
     w.paragraph("<b>Teams of 2 or 3 · About 20 minutes.</b> One person drives the editor. "
                 "One predicts the result before each run. One records the evidence. In pairs, share the last two jobs.")
     w.paragraph(f'<b>Connect.</b> <a href="{escape(BROWSER)}" color="#28574c"><u>Open the Movies database</u></a>. '
@@ -155,15 +156,13 @@ def first_page(w):
     w.fields(("echo", "Would this result prove your invented film is in the database? Why?"))
     w.heading("2", "Find one movie in the database")
     w.query(["MATCH (movie:Movie)", "RETURN movie", "LIMIT 1"])
-    w.paragraph("<b>MATCH</b> finds a pattern. Parentheses describe a <b>node</b>, one item in the graph. "
-                "<b>Movie</b> is its label. The name <b>movie</b> lets you refer to that node in this query. "
-                "<b>LIMIT 1</b> asks for one result. In <b>Graph</b>, select the node and read its title.")
+    w.paragraph("<b>MATCH</b> finds a pattern. The parentheses describe a node with the <b>Movie</b> label. "
+                "The name <b>movie</b> refers to that node. <b>LIMIT 1</b> asks for one result. Select the node in <b>Graph</b> to read its title.")
     w.fields(("sample_title", "Which title did your team get?"))
     w.heading("3", "Find the film your club booked")
     w.query(["MATCH (movie:Movie)", 'WHERE movie.title = "The Matrix"', "RETURN movie"])
-    w.paragraph("What will this query do if your team saw a different film in step 2? "
-                "<b>WHERE</b> keeps matching nodes whose <b>title</b> property has the specified value. "
-                "Run the query. Select the movie node and look for its <b>released</b> property.")
+    w.paragraph("Predict which film this query will find. <b>WHERE</b> keeps nodes whose <b>title</b> matches the quoted text. "
+                "Run the query. Select the movie node and find its <b>released</b> property.")
     w.fields(("year", "Release year"), ("property_query", "What could you return to show only that year?"))
     w.finish()
 

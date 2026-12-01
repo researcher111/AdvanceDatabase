@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <link rel="stylesheet" href="../../labs/_shared/lab-base.css?v=21">
 <link rel="stylesheet" href="../../labs/_shared/clear-teaching.css?v=1">
-<link rel="stylesheet" href="styles.css?v=movies-two-hop-20261130">
+<link rel="stylesheet" href="styles.css?v=graph-overview-20261201">
 <link rel="stylesheet" href="../../labs/_shared/teaching-trace.css?v=1">
 <link rel="stylesheet" href="../lecture-13/slide-walkthroughs.css?v=1">
 </head>
@@ -18,6 +18,7 @@
   <div class="toc-title">Lecture 15</div>
   <p><a href="../../slides/lecture-15.html">Visual slide deck ↗</a></p>
   <ul>
+    <li><a href="#database-overview">What does a graph database store?</a></li>
     <li><a href="#plan">Learning goals</a></li>
     <li><a href="#motivation">1 · Read one follow arrow</a></li>
     <li><a href="#model">2 · Put a fact on the person or the relationship</a></li>
@@ -52,6 +53,10 @@
   <div class="subtitle">Who does Ada follow?</div>
   <div class="byline">Daniel G. Graham · UVA School of Data Science</div>
 </header>
+<h2 id="database-overview">What does a graph database store?</h2>
+<p class="keep-in-present">Keanu Reeves played Neo in <em>The Matrix</em>. How would a database store that credit? In Neo4j’s public Movies database, the actor and the film each have a record called a <strong>node</strong>. A <strong>graph database</strong> also stores connections between nodes. Here, an <code>ACTED_IN</code> <strong>relationship</strong> points from Keanu Reeves to <em>The Matrix</em>.</p>
+<p>The movie node stores the film’s title and release year. The acting relationship stores the role Keanu Reeves played in that film. Each of these named values is a <strong>property</strong>.</p>
+<p>We begin with a smaller graph. In the student club directory, an arrow means “follows.” In the <a href="#movies">Movies walkthrough</a>, you will use Cypher, a graph query language, to follow film credits.</p>
 <div class="story-scene">
   <p class="story-label">A fictional classroom investigation</p>
   <p>Maya opens Ada’s profile in the student club directory. Under “Following,” she sees Ben. She writes <code>ada → ben</code> on the board.</p>
@@ -243,8 +248,8 @@ SELECT DISTINCT name FROM reach WHERE name &lt;&gt; 'ada' ORDER BY name;</code><
 <p>Both languages compile the request into an <strong>execution plan</strong>. Each operation in a plan, such as following an edge or removing duplicates, is an <strong>operator</strong>. The five names check the answer. To compare speed, measure the plans on the same task.</p>
 
 <h3 id="movies">Optional practice · Query the Movies graph</h3>
+<p>Neo4j’s Movies database holds a sample of films, people, and credits. A <code>Person</code> node has a name. A <code>Movie</code> node has a title. To find the cast of <em>The Matrix</em>, start at its movie node and look for incoming <code>ACTED_IN</code> arrows.</p>
 <p>For the group activity, download the <a href="cypher-worksheet.pdf" download>Cypher group worksheet (PDF)</a>.</p>
-<p>Who acted in <em>The Matrix</em>? In this graph, an <code>ACTED_IN</code> arrow points from a person to a movie. Returning the path gives Neo4j both nodes and the arrow to draw.</p>
 <p>To connect, enter <code>movies</code> for both the username and password. Select <strong>Connect</strong>. This shared account provides read-only access. You can also <a href="https://demo.neo4jlabs.com:7473/browser/?dbms=neo4j://movies@demo.neo4jlabs.com&amp;db=movies" target="_blank" rel="noopener">open the public Movies database in a new tab</a>.</p>
 <p id="movies-query-launch">The editor starts with the cast query. For step 3, <a href="https://browser.neo4j.io/?dbms=https%3A%2F%2Fmovies%40demo.neo4jlabs.com%3A7473&amp;db=movies&amp;cmd=edit&amp;arg=MATCH%20path%20%3D%20%28matrix%3AMovie%20%7Btitle%3A%20%22The%20Matrix%22%7D%29%3C-%5B%3AACTED_IN%5D-%28actor%3APerson%29-%5B%3AACTED_IN%5D-%3E%28other%3AMovie%29%20WHERE%20other%20%3C%3E%20matrix%20RETURN%20path" target="movies-query-editor">load the two-hop query in the editor</a>.</p>
 <p class="movies-scroll-hint">On a small screen, scroll the editor sideways to reach its controls.</p>
@@ -258,7 +263,7 @@ SELECT DISTINCT name FROM reach WHERE name &lt;&gt; 'ada' ORDER BY name;</code><
   -[:ACTED_IN]-&gt;(m:Movie)
 WHERE m.title = "The Matrix"
 RETURN path</code></pre>
-    <p>Look for five people with arrows pointing to the same movie. Click the arrow from Carrie-Anne Moss to see its <code>roles</code> property. She played Trinity. Double-click her node to explore her other connections.</p>
+    <p><code>RETURN path</code> gives Neo4j both nodes and the arrow to draw for each acting credit. Look for five people with arrows pointing to the same movie. Click the arrow from Carrie-Anne Moss to see its <code>roles</code> property. She played Trinity. Double-click her node to explore her other connections.</p>
   </li>
   <li>
     <strong>Find the directors.</strong> Keep the movie and change the relationship type to <code>DIRECTED</code>. Which nodes do you expect to change? Run this query to check.
