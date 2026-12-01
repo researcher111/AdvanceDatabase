@@ -3,16 +3,19 @@
 from pathlib import Path
 from xml.sax.saxutils import escape
 
+from reportlab import rl_config
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_LEFT
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle
+from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen.canvas import Canvas
 from reportlab.platypus import Paragraph
 
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "lectures/lecture-15/cypher-worksheet.pdf"
+FIRST_RESULTS = OUTPUT.with_name("neo4j-first-results.png")
 BROWSER = "https://demo.neo4jlabs.com:7473/browser/?dbms=neo4j://movies@demo.neo4jlabs.com&db=movies"
 PAGE_WIDTH, PAGE_HEIGHT = letter
 LEFT, RIGHT = 48, PAGE_WIDTH - 48
@@ -56,12 +59,12 @@ class Worksheet:
         self.pdf.setLineWidth(.7)
         self.pdf.line(LEFT, y, RIGHT, y)
 
-    def paragraph(self, text, gap=7, size=11, leading=15):
+    def paragraph(self, text, gap=7, size=11, leading=15, x=LEFT, width=WIDTH):
         style = ParagraphStyle("body", fontName="Helvetica", fontSize=size,
                                textColor=INK, leading=leading, alignment=TA_LEFT)
         paragraph = Paragraph(text, style)
-        _, height = paragraph.wrap(WIDTH, PAGE_HEIGHT)
-        paragraph.drawOn(self.pdf, LEFT, self.y - height)
+        _, height = paragraph.wrap(width, PAGE_HEIGHT)
+        paragraph.drawOn(self.pdf, x, self.y - height)
         self.y -= height + gap
 
     def heading(self, step, title):
@@ -74,11 +77,11 @@ class Worksheet:
         self.pdf.drawString(LEFT + 22, self.y - 14, title)
         self.y -= 23
 
-    def query(self, lines):
+    def query(self, lines, width=WIDTH):
         c = self.pdf
         height = 15 + 14 * len(lines)
         c.setFillColor(CODE_BG)
-        c.roundRect(LEFT, self.y - height, WIDTH, height, 4, stroke=0, fill=1)
+        c.roundRect(LEFT, self.y - height, width, height, 4, stroke=0, fill=1)
         text = c.beginText(LEFT + 13, self.y - 17)
         text.setFont("Courier", 11)
         text.setLeading(14)
@@ -87,6 +90,46 @@ class Worksheet:
             text.textLine(line)
         c.drawText(text)
         self.y -= height + 7
+
+    def query_with_prompt(self, lines, prompt):
+        top = self.y
+        code_width, gutter = 235, 14
+        self.query(lines, width=code_width)
+        below_code = self.y
+        self.y = top
+        self.paragraph(prompt, leading=13, x=LEFT + code_width + gutter,
+                       width=WIDTH - code_width - gutter)
+        self.y = min(below_code, self.y)
+
+    def first_result_figure(self):
+        shot = ImageReader(str(FIRST_RESULTS))
+        pixels_wide, pixels_high = shot.getSize()
+        height = WIDTH * pixels_high / pixels_wide
+        self.pdf.drawImage(shot, LEFT, self.y - height, width=WIDTH, height=height)
+
+        # Magnify row 1 in the empty part of the Table panel for printed copies.
+        # The source rectangle uses pixels measured from the screenshot's top left.
+        src_x, src_y, src_w, src_h = 920, 474, 310, 72
+        x, y = LEFT + 299, self.y - 94
+        scale = 132 / src_w
+        w, h = src_w * scale, src_h * scale
+        c = self.pdf
+        c.saveState()
+        c.setFillColor(CODE_BG)
+        c.roundRect(x - 2, y - 2, w + 4, h + 16, 3, stroke=0, fill=1)
+        c.setFillColor(INK)
+        c.setFont("Helvetica-Bold", 8)
+        c.drawString(x + 4, y + h + 3, "Row 1 enlarged")
+        window = c.beginPath()
+        window.rect(x, y, w, h)
+        c.clipPath(window, stroke=0)
+        c.drawImage(shot, x - src_x * scale, y - (pixels_high - src_y - src_h) * scale,
+                    width=pixels_wide * scale, height=pixels_high * scale)
+        c.restoreState()
+
+        self.y -= height + 4
+        self.paragraph("Predict what row 1 will show if you replace <i>The Matrix</i> with an invented title. Run your edit in <b>Table</b> view.",
+                       size=10, leading=13, gap=4)
 
     def entry(self, x, baseline, width, name, label):
         self.pdf.setFillColor(MUTED)
@@ -139,30 +182,28 @@ class Worksheet:
 
 def first_page(w):
     w.start(1, "The double-feature challenge")
-    w.paragraph("Neo4j’s sample Movies database stores film credits as a graph. Each person or movie has a record called a <b>node</b>. "
-                "An <b>ACTED_IN</b> arrow points from Keanu Reeves to <i>The Matrix</i>. The movie node stores its title and release year.")
-    w.paragraph("Your film club booked <i>The Matrix</i>. Pick a second film with a shared actor for another team to verify.")
-    w.paragraph("<b>Teams of 2 or 3 · About 20 minutes.</b> One person drives the editor. "
-                "One predicts the result before each run. One records the evidence. In pairs, share the last two jobs.")
+    w.paragraph("In Neo4j’s Movies graph, each <b>node</b> represents a person or film. An <b>ACTED_IN</b> arrow points from Keanu Reeves to <i>The Matrix</i>. "
+                "Find a second film for your club that shares an actor with <i>The Matrix</i>.", gap=5, leading=14)
+    w.paragraph("<b>Teams of 2 or 3 · About 20 minutes.</b> One person runs each query, one predicts the result, and one records the evidence. "
+                "In pairs, share the last two jobs.", gap=5, leading=14)
     w.paragraph(f'<b>Connect.</b> <a href="{escape(BROWSER)}" color="#28574c"><u>Open the Movies database</u></a>. '
                 'On paper, visit <b>demo.neo4jlabs.com</b> and select <b>movies</b>. '
-                'Use <font name="Courier">movies</font> for both username and password. Select <b>Connect</b>. '
-                'When the database menu shows <b>movies</b>, enter one query at a time and select <b>Run</b>.')
+                'Enter <font name="Courier">movies</font> for both username and password. Select <b>Connect</b>. '
+                'Wait for <b>movies</b> in the database menu.', gap=5, leading=14)
     w.heading("1", "Make the editor say a title")
-    w.query(["RETURN 'The Matrix'"])
-    w.paragraph("Cypher is the language you use to ask this graph database questions. "
-                "<b>RETURN</b> tells it what to show. Replace the quoted text with an invented film title. "
-                "Predict what will appear in <b>Table</b>, then run your edit.")
+    w.query_with_prompt(["RETURN 'The Matrix'"],
+                        "In Cypher, <b>RETURN</b> tells the database what to show. Select <b>Run</b>. Compare your result with row 1 below.")
+    w.first_result_figure()
     w.fields(("echo", "Would this result prove your invented film is in the database? Why?"))
     w.heading("2", "Find one movie in the database")
-    w.query(["MATCH (movie:Movie)", "RETURN movie", "LIMIT 1"])
-    w.paragraph("<b>MATCH</b> finds a pattern. The parentheses describe a node with the <b>Movie</b> label. "
-                "The name <b>movie</b> refers to that node. <b>LIMIT 1</b> asks for one result. Select the node in <b>Graph</b> to read its title.")
+    w.query_with_prompt(["MATCH (movie:Movie)", "RETURN movie", "LIMIT 1"],
+                        "<b>MATCH</b> finds a pattern. Here, <b>movie</b> refers to a node with the <b>Movie</b> label. "
+                        "<b>LIMIT 1</b> asks for one result. In <b>Graph</b>, select the node to read its title.")
     w.fields(("sample_title", "Which title did your team get?"))
     w.heading("3", "Find the film your club booked")
-    w.query(["MATCH (movie:Movie)", 'WHERE movie.title = "The Matrix"', "RETURN movie"])
-    w.paragraph("Predict which film this query will find. <b>WHERE</b> keeps nodes whose <b>title</b> matches the quoted text. "
-                "Run the query. Select the movie node and find its <b>released</b> property.")
+    w.query_with_prompt(["MATCH (movie:Movie)", 'WHERE movie.title = "The Matrix"', "RETURN movie"],
+                        "Predict the film. <b>WHERE</b> keeps nodes whose <b>title</b> matches the quoted text. "
+                        "Run the query. Select the movie node and find its <b>released</b> property.")
     w.fields(("year", "Release year"), ("property_query", "What could you return to show only that year?"))
     w.finish()
 
@@ -199,6 +240,7 @@ def second_page(w):
 
 
 if __name__ == "__main__":
+    rl_config.useA85 = False  # Store the compressed screenshot directly in the PDF.
     worksheet = Worksheet(OUTPUT)
     first_page(worksheet)
     second_page(worksheet)
