@@ -22,6 +22,15 @@ QUERIES = (
     'WHERE movie.title = "The Matrix" AND other <> movie\n'
     "RETURN path",
     "RETURN DISTINCT other.title ORDER BY other.title",
+    "MATCH path = (follower:User)-[:FOLLOWS]->\n"
+    "(account:User {screen_name: 'neo4j'})\n"
+    "RETURN path LIMIT 5",
+    "MATCH (account:User {screen_name: 'neo4j'})\n"
+    "OPTIONAL MATCH (follower:User)-[:FOLLOWS]->(account)\n"
+    "WITH account, count(DISTINCT follower) AS followers\n"
+    "OPTIONAL MATCH (account)-[:FOLLOWS]->(followed:User)\n"
+    "RETURN account.screen_name AS handle, followers,\n"
+    "count(DISTINCT followed) AS following",
 )
 
 

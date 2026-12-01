@@ -1,4 +1,4 @@
-"""Build the two-page Lecture 15 worksheet. Run with Python and ReportLab."""
+"""Build the Lecture 15 Cypher worksheet. Run with Python and ReportLab."""
 
 from pathlib import Path
 from xml.sax.saxutils import escape
@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "lectures/lecture-15/cypher-worksheet.pdf"
 FIRST_RESULTS = OUTPUT.with_name("neo4j-first-results.png")
 BROWSER = "https://demo.neo4jlabs.com:7473/browser/?dbms=neo4j://movies@demo.neo4jlabs.com&db=movies"
+TWITTER_BROWSER = "https://browser.neo4j.io/?dbms=https%3A%2F%2Ftwitter%40demo.neo4jlabs.com%3A7473&db=twitter"
 PAGE_WIDTH, PAGE_HEIGHT = letter
 LEFT, RIGHT = 48, PAGE_WIDTH - 48
 WIDTH = RIGHT - LEFT
@@ -34,10 +35,10 @@ class Worksheet:
         self.pdf.setTitle("The double-feature challenge | A first Cypher worksheet")
         self.pdf.setAuthor("Advanced Databases for Data Science")
         self.pdf.setCreator("Advanced Databases for Data Science")
-        self.pdf.setSubject("A group exercise with the public Neo4j Movies database")
+        self.pdf.setSubject("Group practice with the public Neo4j Movies and Twitter databases")
         self.y = 0
 
-    def start(self, number, title):
+    def start(self, number, title, footer="The double-feature challenge"):
         c = self.pdf
         c.setFillColor(GREEN)
         c.setFont("Helvetica-Bold", 9)
@@ -51,8 +52,8 @@ class Worksheet:
         self.rule(40)
         c.setFont("Helvetica", 9)
         c.setFillColor(MUTED)
-        c.drawString(LEFT, 24, "The double-feature challenge")
-        c.drawRightString(RIGHT, 24, f"{number} / 2")
+        c.drawString(LEFT, 24, footer)
+        c.drawRightString(RIGHT, 24, f"{number} / 3")
 
     def rule(self, y):
         self.pdf.setStrokeColor(RULE)
@@ -243,9 +244,46 @@ def second_page(w):
     w.finish()
 
 
+def twitter_page(w):
+    w.start(3, "Who follows @neo4j?", footer="Twitter graph · Optional workshop preparation")
+    w.paragraph("<b>Optional preparation for the next class.</b> An acting credit points from a person to a movie. "
+                "A <b>FOLLOWS</b> arrow points from one account to the account it follows. "
+                "If you follow @neo4j, which way does your arrow point?")
+    w.paragraph("The Twitter demo stores a snapshot centered on @neo4j. A <b>User</b> node represents an account. "
+                "A <b>POSTS</b> arrow links an account to a <b>Tweet</b>. A <b>TAGS</b> arrow links a tweet to a <b>Hashtag</b>.")
+    w.paragraph(f'<b>Connect.</b> <a href="{escape(TWITTER_BROWSER)}" color="#28574c"><u>Open the Twitter database</u></a>. '
+                'On paper, open the Twitter exercise from slide 8 of Lecture 15. '
+                'If the browser still shows <b>movies</b>, run <font name="Courier">:server disconnect</font> and reopen the Twitter link. '
+                'Use <font name="Courier">twitter</font> for both username and password. Select <b>Connect</b>. '
+                'Check that the database menu shows <b>twitter</b>.')
+    w.heading("7", "Trace five follower paths")
+    w.query(["MATCH path = (follower:User)-[:FOLLOWS]->",
+             "             (account:User {screen_name: 'neo4j'})",
+             "RETURN path LIMIT 5"])
+    w.paragraph("Run the query. Open <b>Graph</b>. Point to the account where the arrows end. "
+                "Choose a follower node and read its <b>screen_name</b>. Which line limits how many paths you see?")
+    w.heading("8", "Count followers and accounts followed")
+    w.paragraph("Predict which total will be larger for @neo4j in this snapshot. Run the query and select <b>Table</b>.")
+    w.query(["MATCH (account:User {screen_name: 'neo4j'})",
+             "OPTIONAL MATCH (follower:User)-[:FOLLOWS]->(account)",
+             "WITH account, count(DISTINCT follower) AS followers",
+             "OPTIONAL MATCH (account)-[:FOLLOWS]->(followed:User)",
+             "RETURN account.screen_name AS handle, followers,",
+             "       count(DISTINCT followed) AS following"])
+    w.paragraph("<b>WITH</b> passes the incoming count to the next clause. <b>DISTINCT</b> makes each matching account contribute once per total. "
+                "<b>OPTIONAL MATCH</b> keeps @neo4j in the result even if a direction has no matches. That count would be zero.")
+    w.fields(("twitter_followers", "Accounts that follow @neo4j"), ("twitter_following", "Accounts that @neo4j follows"))
+    w.heading("9", "Reproduce a result")
+    w.paragraph("For the discovery hearing, save the query and your two counts. Ask a partner to rerun it. "
+                "Have them explain which arrows produced the larger count. How does counting arrows in this snapshot limit your claim?")
+    w.fields(("twitter_evidence", "What can your partner conclude about @neo4j in this snapshot?"))
+    w.finish()
+
+
 if __name__ == "__main__":
     rl_config.useA85 = False  # Store the compressed screenshot directly in the PDF.
     worksheet = Worksheet(OUTPUT)
     first_page(worksheet)
     second_page(worksheet)
+    twitter_page(worksheet)
     worksheet.pdf.save()

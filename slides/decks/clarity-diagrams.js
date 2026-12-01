@@ -515,11 +515,12 @@
   use(15,'the-query-draws-a-shape',(d,s)=>{
     d.link('cypher-worksheet',60,254,'Group worksheet (PDF)','../lectures/lecture-15/cypher-worksheet.pdf',23);
     d.link('movie-credit-path',385,254,'Two-hop movie graph','../lectures/lecture-15/graphs.html#movie-credit-path',23);
+    d.link('twitter-followers',720,254,'Count Twitter followers','../lectures/lecture-15/graphs.html#twitter-followers',23);
     if(s<2){
       d.circle('a',220,350,65,P.orangeLight,P.orange,3);d.circle('b',1060,350,65,P.greenLight,P.green,3);
       label(d,'a-name',220,362,'a',P.ink,38);label(d,'b-name',1060,362,'b',P.ink,38);
       d.arrow('edge-pattern',310,350,970,350,P.green,5);
-      label(d,'pattern',640,292,s===0?'[:Follows]':'[:Follows*1..3]',P.green,38);
+      label(d,'pattern',640,302,s===0?'[:Follows]':'[:Follows*1..3]',P.green,38);
       label(d,'node-variables',640,437,'a names Ada’s node. b names the endpoint.',P.muted,26);
       if(s===0)label(d,'one-edge',640,508,"MATCH (a:Student {name: 'ada'})-[:Follows]->(b)",P.ink,29);
       else{
@@ -527,7 +528,7 @@
         label(d,'distinct',640,560,'RETURN DISTINCT b.name',P.ink,28);
       }
     }else{
-      label(d,'cte-title',640,224,'WITH RECURSIVE: seed → repeated edge joins',P.ink,31);
+      label(d,'cte-title',640,211,'WITH RECURSIVE: seed → repeated edge joins',P.ink,31);
       const names=['Seed','Depth 1','Depth 2','Depth 3'],details=['(ada, 0)','2 walk rows','4 walk rows','5 walk rows'];
       names.forEach((name,i)=>{card(d,'round-'+i,60+i*310,300,230,116,name,details[i],i===0);if(i<3)d.arrow('round-arrow-'+i,300+i*310,358,355+i*310,358,P.green,3);});
       label(d,'cte-rule',640,486,'UNION ALL keeps the repeated walk rows. Stop after depth 3.',P.muted,26);

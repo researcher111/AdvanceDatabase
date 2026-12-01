@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <link rel="stylesheet" href="../../labs/_shared/lab-base.css?v=21">
 <link rel="stylesheet" href="../../labs/_shared/clear-teaching.css?v=1">
-<link rel="stylesheet" href="styles.css?v=movie-credit-path">
+<link rel="stylesheet" href="styles.css?v=twitter-followers-20261201">
 <link rel="stylesheet" href="../../labs/_shared/teaching-trace.css?v=1">
 <link rel="stylesheet" href="../lecture-13/slide-walkthroughs.css?v=1">
 </head>
@@ -29,6 +29,7 @@
     <li><a href="#worked-example">7 · Count walks and distinct people separately</a></li>
     <li><a href="#cypher">8 · Express the same question in SQL and Cypher</a></li>
     <li><a href="#movies">Optional practice · Query the Movies graph</a></li>
+    <li><a href="#twitter-followers">Workshop warm-up · Count Twitter followers</a></li>
     <li><a href="#shortest">9 · Reconstruct a shortest route</a></li>
     <li><a href="#skew">10 · Account for nodes with many neighbors</a></li>
     <li><a href="#when">11 · Choose a system for the required query</a></li>
@@ -300,6 +301,32 @@ RETURN path</code></pre>
   </li>
 </ol>
 
+<h3 id="twitter-followers">Workshop warm-up · Who follows @neo4j?</h3>
+<p>In Movies, an acting credit points from a person to a film. In the Twitter demo, a <code>FOLLOWS</code> arrow connects two accounts. If an arrow points from your account to <code>@neo4j</code>, which of you is the follower?</p>
+<p>The demo is a snapshot of accounts and activity around <code>@neo4j</code>. A <code>User</code> node stores an account’s handle in <code>screen_name</code>. A <code>POSTS</code> arrow links a user to a <code>Tweet</code>. A <code>TAGS</code> arrow links a tweet to a <code>Hashtag</code>. <a href="https://github.com/neo4j-graph-examples/twitter-v2">Neo4j’s Twitter dataset and graph model</a>.</p>
+<p><strong>Connect to Twitter.</strong> <a href="https://browser.neo4j.io/?dbms=https%3A%2F%2Ftwitter%40demo.neo4jlabs.com%3A7473&amp;db=twitter" target="_blank" rel="noopener">Open the public Twitter database in a new tab</a>. Use <code>twitter</code> for both the username and the password, then select <strong>Connect</strong>. If Browser reconnects as <code>movies</code>, run <code>:server disconnect</code> and open the Twitter link again. Once the database menu shows <code>twitter</code>, try these two queries with a partner.</p>
+<ol>
+  <li>
+    <strong>See five followers.</strong> Run this query and select <strong>Graph</strong>. Click an account at the tail of an arrow and read its <code>screen_name</code>. Tell your partner who follows whom.
+    <pre><code class="language-text">MATCH path = (follower:User)-[:FOLLOWS]-&gt;
+             (account:User {screen_name: 'neo4j'})
+RETURN path
+LIMIT 5</code></pre>
+  </li>
+  <li>
+    <strong>Count both directions.</strong> Do you expect <code>@neo4j</code> to have more followers or to follow more accounts? Run the full query and select <strong>Table</strong>.
+    <pre><code class="language-text">MATCH (account:User {screen_name: 'neo4j'})
+OPTIONAL MATCH (follower:User)-[:FOLLOWS]-&gt;(account)
+WITH account, count(DISTINCT follower) AS followers
+OPTIONAL MATCH (account)-[:FOLLOWS]-&gt;(followed:User)
+RETURN account.screen_name AS handle, followers,
+       count(DISTINCT followed) AS following</code></pre>
+    <p>Read the query in two passes. The first <code>OPTIONAL MATCH</code> finds incoming arrows. <code>WITH</code> counts each distinct follower once and carries that total forward with the account. The second pass follows outgoing arrows and counts the accounts at their tips. <code>OPTIONAL MATCH</code> keeps the selected account even when one direction has no matches, so that count can be zero.</p>
+    <details><summary>Check the result for @neo4j</summary><p>In the demo snapshot, <strong>34,506</strong> accounts follow <code>@neo4j</code>, and <code>@neo4j</code> follows <strong>10,124</strong> accounts. These counts use the relationships recorded in this dataset. A live profile can show different numbers.</p></details>
+  </li>
+</ol>
+<p><strong>Try another account.</strong> Record both counts for <code>@neo4j</code> on <a href="cypher-worksheet.pdf#page=3">page 3 of the worksheet</a>. Then replace <code>'neo4j'</code> with a handle from your graph. Use its exact <code>screen_name</code> without the <code>@</code>. Save your query and its result. For the <a href="../discovery/index.html#finale">December 3 discovery workshop</a>, trade queries with a partner. Can they reproduce both counts and explain which arrow each count uses?</p>
+
 <h2 id="shortest" data-slide="9" data-scene="find-the-shortest-path">9 · Reconstruct a shortest route</h2>
 <p class="slide-reference"><a href="../../slides/lecture-15.html#s=9&amp;b=1">Open slide 9 ↗</a></p>
 <p>Both queries returned Fay’s name. Now Ada wants the shortest chain of follows that connects her to Fay. The list of five names gives her no directions. What could the search save when it first reaches each person?</p>
@@ -523,7 +550,7 @@ loaded 6 students, 9 follows edges
 <script src="../../slides/decks/teaching-notes.js?v=lsm-crawl-figures-20261119"></script>
 <script src="../../slides/decks/clarity-captions.js?v=lsm-crawl-figures-20261119"></script>
 <script src="../../slides/decks/clarity-layout.js?v=lsm-crawl-figures-20261119"></script>
-<script src="../../slides/decks/clarity-diagrams.js?v=movie-credit-path-20261201"></script>
+<script src="../../slides/decks/clarity-diagrams.js?v=twitter-followers-20261201"></script>
 <script src="../../slides/decks/course-clarity.js?v=ste-20261015"></script>
 <script src="../lecture-13/slide-walkthroughs.js?v=2"></script>
 <script src="../../labs/_shared/lab-base.js?v=mapreduce-20261109"></script>
