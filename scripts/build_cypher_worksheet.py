@@ -245,8 +245,8 @@ def second_page(w):
 
 
 def twitter_page(w):
-    w.start(3, "Who follows @neo4j?", footer="Twitter graph · Optional workshop preparation")
-    w.paragraph("<b>Optional preparation for the next class.</b> An acting credit points from a person to a movie. "
+    w.start(3, "Who follows @neo4j?", footer="Twitter graph · Optional practice")
+    w.paragraph("<b>Optional practice.</b> An acting credit points from a person to a movie. "
                 "A <b>FOLLOWS</b> arrow points from one account to the account it follows. "
                 "If you follow @neo4j, which way does your arrow point?")
     w.paragraph("The Twitter demo stores a snapshot centered on @neo4j. A <b>User</b> node represents an account. "
@@ -274,7 +274,7 @@ def twitter_page(w):
                 "<b>OPTIONAL MATCH</b> keeps @neo4j in the result even if a direction has no matches. That count would be zero.")
     w.fields(("twitter_followers", "Accounts that follow @neo4j"), ("twitter_following", "Accounts that @neo4j follows"))
     w.heading("9", "Reproduce a result")
-    w.paragraph("For the discovery hearing, save the query and your two counts. Ask a partner to rerun it. "
+    w.paragraph("Save the query and your two counts. Ask a partner to rerun it. "
                 "Have them explain which arrows produced the larger count. How does counting arrows in this snapshot limit your claim?")
     w.fields(("twitter_evidence", "What can your partner conclude about @neo4j in this snapshot?"))
     w.finish()

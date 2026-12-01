@@ -59,13 +59,15 @@ class DiscoveryBureauTests(unittest.TestCase):
         self.assertTrue(any(row['reference'] and row['referenceURL'] is None for row in records))
         self.assertTrue(any(row['importURL'] and 'wikipedia.org' in row['importURL'] for row in records))
 
-    def test_scheduled_workshops_and_optional_cases_remain_available(self):
+    def test_optional_cases_remain_available(self):
         schedule = (ROOT / 'schedule.html').read_text()
         page = (HERE / 'index.html').read_text()
-        for case in [*self.cases, 'finale']:
+        for case in self.cases:
             self.assertIn('lectures/discovery/index.html#' + case, schedule)
+        for case in [*self.cases, 'finale']:
+            self.assertIn('href="#' + case + '"', page)
             self.assertIn('id="' + case + '"', page)
-        self.assertIn('One workshop + four optional cases', page)
+        self.assertIn('Five optional cases', page)
         self.assertIn('The project question swap remains due November 19.', page)
         self.assertNotIn('55–75 · Project question swap', page)
         self.assertNotIn('30–75 · Rehearse the project', page)
@@ -73,7 +75,7 @@ class DiscoveryBureauTests(unittest.TestCase):
         self.assertIn('Case 2 · Optional practice · 30 minutes', page)
         self.assertIn('Case 3 · Optional practice · 75 minutes', page)
         self.assertIn('Case 4 · Optional practice · 30 minutes', page)
-        self.assertIn('Case 5 · Thursday December 3', page)
+        self.assertIn('Case 5 · Optional practice · 75 minutes', page)
 
 
 if __name__ == '__main__':

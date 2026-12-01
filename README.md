@@ -25,8 +25,8 @@ local DuckDB database from the bundled 60,000-trip NYC taxi sample, then guides
 students through editable SQL, charts, competing explanations, and follow-up
 questions. See the page for setup and optional discovery practice.
 
-[The discovery bureau](lectures/discovery/index.html) has one scheduled workshop
-(December 3). The city, weather, planet, and source-tracing cases remain optional practice.
+Thursday, December 3 is the [RAG pipeline work day](project.html#work-day).
+[The discovery bureau](lectures/discovery/index.html) offers five optional practice cases.
 The December 1 graph lecture replaces the source-tracing workshop and project rehearsal.
 
 Students query already-hosted ClickHouse taxi/weather tables, NASA's exoplanet
