@@ -217,6 +217,7 @@ adjacency storage keeps references for locating these neighbors</code></pre></de
 MATCH (a:Student {name: 'ada'})-[:Follows*1..3]->(b)
 WHERE b.name &lt;&gt; 'ada'
 RETURN DISTINCT b.name ORDER BY b.name</code></pre>
+<p>In Cypher and SQL, <code>&lt;&gt;</code> means “is not equal to.” The condition <code>b.name &lt;&gt; 'ada'</code> keeps a path to Ben because his name is <code>ben</code>. It excludes a path that ends at Ada.</p>
 <p>In SQL, start with Ada at depth zero. Match the outgoing edges of each endpoint to advance one hop. A <strong>common table expression</strong> (CTE) names a temporary query result. A <strong>recursive CTE</strong> uses one round’s result to produce the next. Its starting row is the <strong>seed</strong>.</p>
 <div class="reading-table-scroll" tabindex="0" role="region" aria-label="Comparison table; scroll horizontally if needed">
 <table>
@@ -281,7 +282,8 @@ RETURN path</code></pre>
   -[:ACTED_IN]-&gt;(other:Movie)
 WHERE other &lt;&gt; matrix
 RETURN path</code></pre>
-    <p><code>WHERE other &lt;&gt; matrix</code> excludes the starting movie. In <strong>Graph</strong>, find <em>The Matrix Reloaded</em>. Can you trace two paths to it through different actors?</p>
+    <p>Read <code>other &lt;&gt; matrix</code> as “<code>other</code> is not equal to <code>matrix</code>.” Here the query compares two movie nodes. A path to <em>The Matrix Reloaded</em> passes the test. A path back to the starting node for <em>The Matrix</em> would fail it.</p>
+    <p>In <strong>Graph</strong>, find <em>The Matrix Reloaded</em>. Can you trace two paths to it through different actors?</p>
     <details><summary>Check two paths</summary><p>Four paths reach <em>The Matrix Reloaded</em>. One goes through Carrie-Anne Moss and another through Keanu Reeves. Each shared actor gives a separate path to the same movie.</p><p>The full query returns 14 paths to eight other movies. To list the eight titles, replace <code>RETURN path</code> with <code>RETURN DISTINCT other.title ORDER BY other.title</code>.</p></details>
   </li>
 </ol>
