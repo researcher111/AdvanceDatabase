@@ -59,16 +59,16 @@ class Worksheet:
         self.pdf.setLineWidth(.7)
         self.pdf.line(LEFT, y, RIGHT, y)
 
-    def paragraph(self, text, gap=7, size=11, leading=15, x=LEFT, width=WIDTH):
+    def paragraph(self, text, gap=7, size=11, leading=15):
         style = ParagraphStyle("body", fontName="Helvetica", fontSize=size,
                                textColor=INK, leading=leading, alignment=TA_LEFT)
         paragraph = Paragraph(text, style)
-        _, height = paragraph.wrap(width, PAGE_HEIGHT)
-        paragraph.drawOn(self.pdf, x, self.y - height)
+        _, height = paragraph.wrap(WIDTH, PAGE_HEIGHT)
+        paragraph.drawOn(self.pdf, LEFT, self.y - height)
         self.y -= height + gap
 
     def heading(self, step, title):
-        self.y -= 7
+        self.y -= 4
         self.pdf.setFillColor(RUST)
         self.pdf.setFont("Helvetica-Bold", 10)
         self.pdf.drawString(LEFT, self.y - 13, step)
@@ -77,29 +77,19 @@ class Worksheet:
         self.pdf.drawString(LEFT + 22, self.y - 14, title)
         self.y -= 23
 
-    def query(self, lines, width=WIDTH):
+    def query(self, lines):
         c = self.pdf
-        height = 15 + 14 * len(lines)
+        height = 10 + 13 * len(lines)
         c.setFillColor(CODE_BG)
-        c.roundRect(LEFT, self.y - height, width, height, 4, stroke=0, fill=1)
-        text = c.beginText(LEFT + 13, self.y - 17)
+        c.roundRect(LEFT, self.y - height, WIDTH, height, 4, stroke=0, fill=1)
+        text = c.beginText(LEFT + 13, self.y - 15)
         text.setFont("Courier", 11)
-        text.setLeading(14)
+        text.setLeading(13)
         text.setFillColor(INK)
         for line in lines:
             text.textLine(line)
         c.drawText(text)
-        self.y -= height + 7
-
-    def query_with_prompt(self, lines, prompt):
-        top = self.y
-        code_width, gutter = 235, 14
-        self.query(lines, width=code_width)
-        below_code = self.y
-        self.y = top
-        self.paragraph(prompt, leading=13, x=LEFT + code_width + gutter,
-                       width=WIDTH - code_width - gutter)
-        self.y = min(below_code, self.y)
+        self.y -= height + 5
 
     def first_result_figure(self):
         shot = ImageReader(str(FIRST_RESULTS))
@@ -147,7 +137,7 @@ class Worksheet:
         width = (WIDTH - gap * (len(entries) - 1)) / len(entries)
         for i, (name, label) in enumerate(entries):
             self.entry(LEFT + i * (width + gap), self.y - 12, width, name, label)
-        self.y -= 38
+        self.y -= 34
 
     def credit_diagram(self):
         """Both arrows leave the actor. Students supply the two missing names."""
@@ -184,26 +174,24 @@ def first_page(w):
     w.start(1, "The double-feature challenge")
     w.paragraph("In Neo4j’s Movies graph, each <b>node</b> represents a person or film. An <b>ACTED_IN</b> arrow points from Keanu Reeves to <i>The Matrix</i>. "
                 "Find a second film for your club that shares an actor with <i>The Matrix</i>.", gap=5, leading=14)
-    w.paragraph("<b>Teams of 2 or 3 · About 20 minutes.</b> One person runs each query, one predicts the result, and one records the evidence. "
-                "In pairs, share the last two jobs.", gap=5, leading=14)
+    w.paragraph("<b>Teams of 2 or 3 · 20 minutes.</b> Divide the jobs of predicting, running queries, and recording results.", gap=5, leading=14)
     w.paragraph(f'<b>Connect.</b> <a href="{escape(BROWSER)}" color="#28574c"><u>Open the Movies database</u></a>. '
                 'On paper, visit <b>demo.neo4jlabs.com</b> and select <b>movies</b>. '
                 'Enter <font name="Courier">movies</font> for both username and password. Select <b>Connect</b>. '
                 'Wait for <b>movies</b> in the database menu.', gap=5, leading=14)
     w.heading("1", "Make the editor say a title")
-    w.query_with_prompt(["RETURN 'The Matrix'"],
-                        "In Cypher, <b>RETURN</b> tells the database what to show. Select <b>Run</b>. Compare your result with row 1 below.")
+    w.paragraph("Run the shaded Cypher query. <b>RETURN</b> tells the database what to show. Compare your result with row 1.", gap=3, leading=13)
+    w.query(["RETURN 'The Matrix'"])
     w.first_result_figure()
     w.fields(("echo", "Would this result prove your invented film is in the database? Why?"))
     w.heading("2", "Find one movie in the database")
-    w.query_with_prompt(["MATCH (movie:Movie)", "RETURN movie", "LIMIT 1"],
-                        "<b>MATCH</b> finds a pattern. Here, <b>movie</b> refers to a node with the <b>Movie</b> label. "
-                        "<b>LIMIT 1</b> asks for one result. In <b>Graph</b>, select the node to read its title.")
+    w.paragraph("<b>MATCH</b> finds nodes that fit the pattern. Here, <b>movie</b> names a node with the <b>Movie</b> label. "
+                "<b>LIMIT 1</b> returns one result. Run the query. In <b>Graph</b>, select the node to read its title.", gap=3, leading=13)
+    w.query(["MATCH (movie:Movie)", "RETURN movie", "LIMIT 1"])
     w.fields(("sample_title", "Which title did your team get?"))
     w.heading("3", "Find the film your club booked")
-    w.query_with_prompt(["MATCH (movie:Movie)", 'WHERE movie.title = "The Matrix"', "RETURN movie"],
-                        "Predict the film. <b>WHERE</b> keeps nodes whose <b>title</b> matches the quoted text. "
-                        "Run the query. Select the movie node and find its <b>released</b> property.")
+    w.paragraph("Here, <b>WHERE</b> filters by title. Predict the film. Run the query. Select the node to read <b>released</b>.", gap=3, leading=13)
+    w.query(["MATCH (movie:Movie)", 'WHERE movie.title = "The Matrix"', "RETURN movie"])
     w.fields(("year", "Release year"), ("property_query", "What could you return to show only that year?"))
     w.finish()
 
